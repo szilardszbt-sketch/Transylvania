@@ -2,6 +2,7 @@ import React from 'react';
 import { WordPressPost, PhotoCredit } from '../../types';
 import { LocationImage } from '../common/LocationImage';
 import { extractFirstImageFromHtml } from '../../services/wordpressBlog';
+import { sanitizePostTitle, normalizeMediaPath } from '../../services/markdownBlog';
 
 export interface BlogPostCardProps {
   post: WordPressPost;
@@ -34,7 +35,7 @@ export const BlogPostCard: React.FC<BlogPostCardProps> = ({
 }) => {
   if (!post) return null;
 
-  const safeTitle = typeof post.title === 'string' && post.title.trim() ? post.title.trim() : 'Field Dispatch';
+  const safeTitle = typeof post.title === 'string' && post.title.trim() ? sanitizePostTitle(post.title) : 'Field Dispatch';
   const safeExcerpt = typeof post.excerpt === 'string' ? post.excerpt : '';
   const safeAuthor = typeof post.authorName === 'string' && post.authorName.trim() ? post.authorName.trim() : 'The Traveller';
   const safeTags = Array.isArray(post.tags) ? post.tags.filter((t): t is string => typeof t === 'string' && Boolean(t.trim())) : [];
@@ -42,15 +43,15 @@ export const BlogPostCard: React.FC<BlogPostCardProps> = ({
   const safeDate = typeof post.formattedDate === 'string' && post.formattedDate.trim() ? post.formattedDate : 'Field Dispatch';
   const safeReadTime = typeof post.readTime === 'string' && post.readTime.trim() ? post.readTime : '3 min read';
 
-  // 1. Resolve thumbnail image (WordPress Featured Image -> fallback to first <img> in body content)
-  let thumbnailSrc = typeof post.heroImage === 'string' ? post.heroImage : '';
-  let thumbnailAlt = typeof post.heroImageAlt === 'string' ? post.heroImageAlt : safeTitle;
+  // 1. Resolve thumbnail image (Featured Image -> fallback to first <img> in body content)
+  let thumbnailSrc = typeof post.heroImage === 'string' ? normalizeMediaPath(post.heroImage) : '';
+  let thumbnailAlt = typeof post.heroImageAlt === 'string' ? sanitizePostTitle(post.heroImageAlt) : safeTitle;
   let thumbnailCredit: PhotoCredit | string | undefined = post.heroImageCredit;
 
   if (!thumbnailSrc && post.contentHtml && typeof post.contentHtml === 'string') {
     const extracted = extractFirstImageFromHtml(post.contentHtml);
     if (extracted && extracted.src) {
-      thumbnailSrc = extracted.src;
+      thumbnailSrc = normalizeMediaPath(extracted.src);
       if (!thumbnailAlt || thumbnailAlt === safeTitle) {
         thumbnailAlt = extracted.alt || safeTitle;
       }
@@ -60,10 +61,7 @@ export const BlogPostCard: React.FC<BlogPostCardProps> = ({
     }
   }
 
-  // 2. Apply photo credit overlay to whichever image is used
-  if (!thumbnailCredit && thumbnailSrc) {
-    thumbnailCredit = safeAuthor ? `Photo: ${safeAuthor}` : 'Transylvania Travel Journal';
-  }
+  // 2. Do not fabricate a default credit when none was provided
 
   return (
     <div

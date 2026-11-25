@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { SearchModal } from './components/common/SearchModal';
@@ -44,7 +44,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigate = (path: string, replace?: boolean) => {
+  const navigate = useCallback((path: string, replace?: boolean) => {
     if (typeof window !== 'undefined') {
       if (replace) {
         window.history.replaceState({}, '', path);
@@ -54,7 +54,7 @@ export default function App() {
       }
       setCurrentPath(path);
     }
-  };
+  }, []);
 
   // Keyboard shortcut (Cmd/Ctrl + K) to open search modal
   useEffect(() => {

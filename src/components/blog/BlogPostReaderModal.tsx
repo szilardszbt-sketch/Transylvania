@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { X, Clock, Calendar, User, ExternalLink, Share2, Tag, BookOpen } from 'lucide-react';
 import { WordPressPost } from '../../types';
+import { sanitizePostTitle, normalizeMediaPath } from '../../services/markdownBlog';
+import { PhotoCreditBadge } from '../common/PhotoCreditBadge';
 
 interface BlogPostReaderModalProps {
   post: WordPressPost | null;
@@ -66,7 +68,7 @@ export const BlogPostReaderModal: React.FC<BlogPostReaderModalProps> = ({ post, 
           {/* Post Header */}
           <div className="space-y-4 border-b border-[#E8E2D8] pb-6">
             <h1 className="font-brand text-2xl sm:text-4xl font-bold text-[#1B3322] leading-tight">
-              {post.title}
+              {sanitizePostTitle(post.title)}
             </h1>
 
             <div className="flex flex-wrap items-center gap-4 text-xs text-[#717A70] font-sans">
@@ -83,12 +85,16 @@ export const BlogPostReaderModal: React.FC<BlogPostReaderModalProps> = ({ post, 
           </div>
 
           {/* Featured Image */}
-          {post.heroImage && (
+          {post.heroImage && normalizeMediaPath(post.heroImage) && (
             <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden bg-[#EAE5DC] border border-[#E0D9CD]">
               <img
-                src={post.heroImage}
-                alt={post.heroImageAlt || post.title}
+                src={normalizeMediaPath(post.heroImage)}
+                alt={sanitizePostTitle(post.heroImageAlt || post.title)}
                 className="w-full h-full object-cover"
+              />
+              <PhotoCreditBadge
+                credit={post.heroImageCredit}
+                position="top-right"
               />
             </div>
           )}
@@ -132,7 +138,7 @@ export const BlogPostReaderModal: React.FC<BlogPostReaderModalProps> = ({ post, 
         {/* Footer Bar */}
         <div className="px-6 py-4 bg-[#F5F2EC] border-t border-[#E8E2D8] flex items-center justify-between">
           <span className="text-xs text-[#717A70] font-editorial italic">
-            {post.source === 'markdown' ? 'Published via Decap CMS & Git' : 'Transylvania Travel Journal'}
+            Transylvania Travel Journal
           </span>
           <button
             onClick={onClose}

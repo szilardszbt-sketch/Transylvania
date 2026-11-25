@@ -7,8 +7,9 @@ import {
   isHistoryCulturePost,
   normalizeTag
 } from '../../services/wordpressBlog';
-import { getBlogPostsForDestination } from '../../services/markdownBlog';
+import { getBlogPostsForDestination, normalizeMediaPath, sanitizePostTitle } from '../../services/markdownBlog';
 import { BlogPostReaderModal } from './BlogPostReaderModal';
+import { LocationImage } from '../common/LocationImage';
 
 export interface FromTheBlogProps {
   /**
@@ -167,7 +168,7 @@ export const FromTheBlog: React.FC<FromTheBlogProps> = ({
               >
                 <div className="flex-1 min-w-0">
                   <h4 className="text-xs font-medium text-[#1B3322] group-hover:text-[#2D5A38] truncate">
-                    {post.title}
+                    {sanitizePostTitle(post.title)}
                   </h4>
                   <div className="flex items-center gap-2 text-[10px] text-[#717A70] mt-0.5">
                     <span>{post.formattedDate}</span>
@@ -243,21 +244,20 @@ export const FromTheBlog: React.FC<FromTheBlogProps> = ({
               className="bg-white border border-[#E5E0D8] rounded-xl overflow-hidden shadow-xs hover:shadow-lg hover:border-[#2D5A38]/50 hover:-translate-y-0.5 transition-all group flex flex-col justify-between text-left cursor-pointer"
             >
               <div>
-                <div className="relative aspect-[16/10] overflow-hidden bg-[#EAE5DC]">
-                  {post.heroImage ? (
-                    <img
-                      src={post.heroImage}
-                      alt={post.heroImageAlt || post.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-[#E5DFD4] text-[#717A70]">
-                      <BookOpen className="w-8 h-8" />
-                    </div>
-                  )}
-
+                <LocationImage
+                  src={normalizeMediaPath(post.heroImage)}
+                  alt={sanitizePostTitle(post.heroImageAlt || post.title)}
+                  locationName={sanitizePostTitle(post.title)}
+                  credit={post.heroImageCredit}
+                  creditPosition="top-right"
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  aspectRatioClassName="aspect-[16/10]"
+                  overlayGradient={false}
+                  placeholderSubtitle={post.categoryName || 'Blog'}
+                >
                   {/* Badges */}
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10">
+                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10 pointer-events-none">
                     <span className="px-2.5 py-1 bg-[#1C241E]/90 text-white rounded text-[10px] uppercase tracking-wider font-semibold backdrop-blur-xs">
                       {post.categoryName || 'Blog'}
                     </span>
@@ -287,7 +287,7 @@ export const FromTheBlog: React.FC<FromTheBlogProps> = ({
                     <Eye className="w-3 h-3" />
                     <span className="text-[10px] font-medium pr-0.5">Quick View</span>
                   </button>
-                </div>
+                </LocationImage>
 
                 <div className="p-5 space-y-2.5">
                   <div className="text-[11px] text-[#869187] flex items-center gap-2">
@@ -300,7 +300,7 @@ export const FromTheBlog: React.FC<FromTheBlogProps> = ({
                   </div>
 
                   <h3 className="font-brand text-lg font-bold text-[#1B3322] group-hover:text-[#2D5A38] transition-colors leading-snug line-clamp-2">
-                    {post.title}
+                    {sanitizePostTitle(post.title)}
                   </h3>
 
                   <p className="text-xs text-[#525B51] leading-relaxed line-clamp-3 font-sans">

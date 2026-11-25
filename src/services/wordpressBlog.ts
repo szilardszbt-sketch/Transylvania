@@ -101,24 +101,27 @@ export function extractFirstImageFromHtml(html: string): {
   const altMatch = fullImgTag.match(/alt=["']([^"']*)["']/i);
   const alt = altMatch ? altMatch[1] : '';
 
-  // Extract credit or caption if enclosed in figure / figcaption
+  // Extract explicit credit first from data-credit / title attribute on <img>
   let credit = '';
-  const figureRegex = /<figure[^>]*>([\s\S]*?)<\/figure>/gi;
-  let figureMatch;
-  while ((figureMatch = figureRegex.exec(html)) !== null) {
-    if (figureMatch[1].includes(src)) {
-      const captionMatch = figureMatch[1].match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i);
-      if (captionMatch) {
-        credit = sanitizeHtmlToText(captionMatch[1]);
-      }
-      break;
-    }
+  const attrCreditMatch = fullImgTag.match(/(?:data-credit|title)=["']([^"']*)["']/i);
+  if (attrCreditMatch && attrCreditMatch[1]) {
+    credit = sanitizeHtmlToText(attrCreditMatch[1]);
   }
 
+  // Otherwise check enclosing <figure><figcaption> unless it is a Markdown alt-text caption
   if (!credit) {
-    const titleMatch = fullImgTag.match(/(?:data-credit|title)=["']([^"']*)["']/i);
-    if (titleMatch && titleMatch[1]) {
-      credit = sanitizeHtmlToText(titleMatch[1]);
+    const figureRegex = /<figure[^>]*>([\s\S]*?)<\/figure>/gi;
+    let figureMatch;
+    while ((figureMatch = figureRegex.exec(html)) !== null) {
+      if (figureMatch[1].includes(src)) {
+        if (!/data-markdown-figure=["']true["']/i.test(figureMatch[0])) {
+          const captionMatch = figureMatch[1].match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i);
+          if (captionMatch) {
+            credit = sanitizeHtmlToText(captionMatch[1]);
+          }
+        }
+        break;
+      }
     }
   }
 
@@ -168,11 +171,6 @@ export function transformRawWordPressPost(raw: any): WordPressPost {
 
   if (!heroImageAlt) {
     heroImageAlt = title;
-  }
-
-  // 3. Apply photo credit overlay to whichever image is used
-  if (!heroImageCredit && heroImage) {
-    heroImageCredit = `Photo: ${authorName}`;
   }
 
   // Extract categories and tags

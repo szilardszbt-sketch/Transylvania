@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Clock, 
   Calendar, 
@@ -13,8 +13,8 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { WordPressPost } from '../types';
-import { getMarkdownBlogPosts, getMarkdownPostBySlug, MarkdownBlogPost } from '../services/markdownBlog';
-import { fetchWordPressPosts } from '../services/wordpressBlog';
+import { getMarkdownBlogPosts, getMarkdownPostBySlug, MarkdownBlogPost, sanitizePostTitle, normalizeMediaPath } from '../services/markdownBlog';
+import { fetchWordPressPosts, extractFirstImageFromHtml } from '../services/wordpressBlog';
 import { articles } from '../data/articles';
 import { destinations } from '../data/destinations';
 import { SEO } from '../components/common/SEO';
@@ -33,13 +33,12 @@ interface BlogPostDetailPageProps {
 export const BlogPostDetailPage: React.FC<BlogPostDetailPageProps> = ({ slug, onNavigate }) => {
   const [post, setPost] = useState<WordPressPost | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [heroImageLoaded, setHeroImageLoaded] = useState<boolean>(false);
   const [heroImageError, setHeroImageError] = useState<boolean>(false);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
-    setHeroImageLoaded(false);
     setHeroImageError(false);
 
     try {
@@ -217,17 +216,26 @@ export const BlogPostDetailPage: React.FC<BlogPostDetailPageProps> = ({ slug, on
   }
 
   // Defensive sanitization of all post fields
-  const safeTitle = typeof post.title === 'string' && post.title.trim() ? post.title.trim() : 'Field Journal Dispatch';
+  const rawTitle = typeof post.title === 'string' && post.title.trim() ? sanitizePostTitle(post.title) : '';
+  const safeTitle = rawTitle || 'Field Journal Dispatch';
   const safeExcerpt = typeof post.excerpt === 'string' ? post.excerpt : '';
   const safeAuthor = typeof post.authorName === 'string' && post.authorName.trim() ? post.authorName.trim() : 'The Traveller';
   const authorInitial = safeAuthor.length > 0 ? safeAuthor[0] : 'T';
   const safeDate = typeof post.formattedDate === 'string' && post.formattedDate.trim() ? post.formattedDate : 'Field Dispatch';
   const safeCategory = typeof post.categoryName === 'string' && post.categoryName.trim() ? post.categoryName.trim() : 'Field Journal';
   const safeReadTime = typeof post.readTime === 'string' && post.readTime.trim() ? post.readTime : '3 min read';
-  const safeHeroImage = typeof post.heroImage === 'string' ? post.heroImage.trim() : '';
-  const safeHeroImageAlt = typeof post.heroImageAlt === 'string' && post.heroImageAlt.trim() ? post.heroImageAlt.trim() : safeTitle;
   const safeTags = Array.isArray(post.tags) ? post.tags.filter((t): t is string => typeof t === 'string' && Boolean(t.trim())) : [];
   const safeContentHtml = typeof post.contentHtml === 'string' ? post.contentHtml : '';
+
+  // Resolve hero image (frontmatter featured image -> fallback to first image inside post body)
+  const rawHeroImage = typeof post.heroImage === 'string' ? normalizeMediaPath(post.heroImage) : '';
+  const fallbackBodyImg = !rawHeroImage && safeContentHtml ? extractFirstImageFromHtml(safeContentHtml) : null;
+  const safeHeroImage = rawHeroImage || normalizeMediaPath(fallbackBodyImg?.src || '');
+  const safeHeroImageAlt = typeof post.heroImageAlt === 'string' && post.heroImageAlt.trim() ? sanitizePostTitle(post.heroImageAlt) : safeTitle;
+  const explicitHeroCredit = typeof post.heroImageCredit === 'string'
+    ? post.heroImageCredit.trim() || undefined
+    : post.heroImageCredit || undefined;
+  const safeHeroCredit = explicitHeroCredit || (!rawHeroImage ? fallbackBodyImg?.credit : undefined);
 
   let postSchema: Record<string, any> = {};
   try {
@@ -260,13 +268,14 @@ export const BlogPostDetailPage: React.FC<BlogPostDetailPageProps> = ({ slug, on
         <div className="relative w-full h-[52vh] sm:h-[62vh] min-h-[400px]">
           {!heroImageError && safeHeroImage && (
             <img
+              ref={heroImgRef}
+              key={safeHeroImage}
               src={safeHeroImage}
               alt={safeHeroImageAlt}
               loading="eager"
               decoding="async"
-              onLoad={() => setHeroImageLoaded(true)}
               onError={() => setHeroImageError(true)}
-              className={`w-full h-full object-cover brightness-65 transition-opacity duration-300 ${heroImageLoaded ? 'opacity-100' : 'opacity-0'}`}
+              className="w-full h-full object-cover brightness-65"
             />
           )}
 
@@ -279,8 +288,8 @@ export const BlogPostDetailPage: React.FC<BlogPostDetailPageProps> = ({ slug, on
           <div className="absolute inset-0 bg-gradient-to-t from-[#1C241E] via-black/35 to-black/45 pointer-events-none" />
 
           {/* Photo Credit Overlay */}
-          {heroImageLoaded && !heroImageError && post.heroImageCredit && (
-            <PhotoCreditBadge credit={post.heroImageCredit} position="top-right" />
+          {!heroImageError && safeHeroImage && safeHeroCredit && (
+            <PhotoCreditBadge credit={safeHeroCredit} position="top-right" />
           )}
 
           {/* Hero Content */}
@@ -304,11 +313,6 @@ export const BlogPostDetailPage: React.FC<BlogPostDetailPageProps> = ({ slug, on
                 <span className="px-2.5 py-0.5 bg-[#2D5A38] text-white rounded text-[10px] uppercase tracking-wider font-bold">
                   {safeCategory}
                 </span>
-                {post.source === 'markdown' && (
-                  <span className="px-2 py-0.5 bg-white/20 backdrop-blur-xs text-[#F2EDE4] rounded text-[10px] uppercase tracking-wider font-semibold border border-white/20">
-                    Decap CMS & Git
-                  </span>
-                )}
                 <span className="text-xs text-[#D8D2C7] flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5" />
                   {safeReadTime}
@@ -454,7 +458,7 @@ export const BlogPostDetailPage: React.FC<BlogPostDetailPageProps> = ({ slug, on
               Written by {safeAuthor}
             </h4>
             <p className="text-xs text-[#5D665B] leading-relaxed">
-              Field observations, verified notes, and historical essays published directly via our Decap CMS static publishing pipeline.
+              Field observations, verified notes, and historical essays from across Transylvania and Romania.
             </p>
           </div>
           <button

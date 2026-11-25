@@ -230,11 +230,6 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onNavigate, initialPostSlug 
               <span className="text-[11px] font-sans font-semibold tracking-[0.2em] uppercase text-[#2D5A38]">
                 Editorial & Field Notes
               </span>
-              {markdownPosts.length > 0 && (
-                <span className="px-2 py-0.5 bg-[#E8F0EA] text-[#2D5A38] text-[9px] font-bold rounded uppercase tracking-wider border border-[#D5E5D8]">
-                  Decap CMS & Git
-                </span>
-              )}
               {isWpConfigured && wpPosts.length > 0 && (
                 <span className="px-2 py-0.5 bg-[#F2ECE4] text-[#7A583A] text-[9px] font-bold rounded uppercase tracking-wider border border-[#E2D8CC]">
                   WordPress

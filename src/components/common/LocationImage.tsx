@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Camera, ImageOff } from 'lucide-react';
 import { PhotoCredit } from '../../types';
 import { PhotoCreditBadge } from './PhotoCreditBadge';
@@ -45,6 +45,8 @@ export const LocationImage: React.FC<LocationImageProps> = ({
   // Sanitize src to guarantee a non-empty string or null
   const cleanSrc = typeof src === 'string' && src.trim().length > 0 ? src.trim() : null;
 
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
   const [loadStatus, setLoadStatus] = useState<'loading' | 'loaded' | 'error'>(() => {
     return cleanSrc ? 'loading' : 'error';
   });
@@ -52,6 +54,8 @@ export const LocationImage: React.FC<LocationImageProps> = ({
   useEffect(() => {
     if (!cleanSrc) {
       setLoadStatus('error');
+    } else if (imgRef.current && imgRef.current.complete) {
+      setLoadStatus(imgRef.current.naturalWidth > 0 ? 'loaded' : 'error');
     } else {
       setLoadStatus('loading');
     }
@@ -65,6 +69,7 @@ export const LocationImage: React.FC<LocationImageProps> = ({
       {/* 1. Real Image Element (Only active if src exists and not in error state) */}
       {!hasError && cleanSrc && (
         <img
+          ref={imgRef}
           src={cleanSrc}
           alt={alt || locationName || 'Transylvania destination photography'}
           loading={loading}
