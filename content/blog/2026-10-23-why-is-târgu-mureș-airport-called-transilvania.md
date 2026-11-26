@@ -5,8 +5,8 @@ author: The Traveller
 image: /uploads/transylvania-airport.jpg
 category: Destination Guide
 tags:
-  - "#TârguMureș   #Transylvania   #TransilvaniaAirport   #RomanianAirports   #\
-    TransylvaniaTravel"
+  - "#targumures   #transylvania   #transilvaniaairport   #romanianairports   #\
+    transylvaniatravel"
 ---
 If you fly into central Romania, you may notice something slightly curious on your ticket: **Târgu Mureș Transilvania Airport**.
 
